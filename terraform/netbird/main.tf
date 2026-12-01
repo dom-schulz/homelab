@@ -1,5 +1,5 @@
 data "netbird_peer" "admin_workstation" {
-  name = "dschulz-HP-Pavilion"
+  name = "domlaptop-nixos"
 }
 
 data "netbird_peer" "routing_peer" {
@@ -37,7 +37,7 @@ resource "netbird_network_router" "proxmox" {
 }
 resource "netbird_policy" "proxmox_admin" {
   name        = "homelab-admin-to-proxmox"
-  description = "Allow the HP workstation to administer Proxmox over SSH."
+  description = "Allow the admin workstation to administer Proxmox over SSH."
   enabled     = true
   rule {
     name          = "ssh"
@@ -54,7 +54,7 @@ resource "netbird_policy" "proxmox_admin" {
 
 resource "netbird_policy" "proxmox_web_ui" {
   name        = "homelab-admin-to-proxmox-web-ui"
-  description = "Allow the HP workstation to reach the Proxmox web UI and API."
+  description = "Allow the admin workstation to reach the Proxmox web UI and API."
   enabled     = true
   rule {
     name          = "web-ui"
@@ -70,7 +70,7 @@ resource "netbird_policy" "proxmox_web_ui" {
 }
 resource "netbird_policy" "runner_ssh" {
   name        = "homelab-admin-to-runner"
-  description = "Allow the HP workstation to reach the runner VM over SSH."
+  description = "Allow the admin workstation to reach the runner VM over SSH."
   enabled     = true
   rule {
     name          = "ssh"
