@@ -8,7 +8,7 @@ Terraform manages single-peer groups, the homelab Network, the runner resource (
 
 1. Create a NetBird Management API token with the minimum permissions needed for groups, networks, resources, routers, and policies.
 2. Add it to the environment as `NB_PAT`; the provider reads this automatically.
-3. Confirm the existing peer names are exactly `dschulz-HP-Pavilion` and `proxmox-host`; Terraform looks them up through data sources.
+3. Confirm the existing peer names are exactly `domlaptop-nixos` and `proxmox-host`; Terraform looks them up through data sources.
 4. Copy `terraform.tfvars.example` to `terraform.tfvars` only if you need to override the runner address.
 5. Import or reconcile the existing broad workstation-to-Proxmox policy before applying the narrowed policies.
 
