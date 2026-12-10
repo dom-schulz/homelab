@@ -27,7 +27,7 @@ The deploy key in snowcast's `production` environment logs in as the admin user,
 restrict,command="/opt/snowcast/scripts/prod.sh ssh" ssh-ed25519 AAAA... snowcast-deploy
 ```
 
-That accepts only `release <sha>` for a commit on `origin/main` (snowcast's `prod.sh`); no shell, PTY or forwarding.
+That accepts only `release <sha> <image digests>` for a commit on `origin/main` (snowcast's `prod.sh`); no shell, PTY or forwarding.
 
 `deploy_public_key` adds the line at first boot. To add or rotate it later, edit `~/.ssh/authorized_keys` on the host, then replace the environment's private key.
 
