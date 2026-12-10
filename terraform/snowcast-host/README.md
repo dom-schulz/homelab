@@ -1,6 +1,6 @@
 # snowcast host
 
-An Ubuntu 24.04 VM (2 vCPU, 2 GiB, 20 GB) for [snowcast](https://github.com/dom-schulz/snowcast)'s one-node Docker Swarm. Cloud-init installs Docker, git and unattended-upgrades, adds the admin user with `admin-keys.pub` (key-only SSH), creates `/opt/snowcast` and runs `docker swarm init`. The checkout, secrets and deploys are by hand (snowcast's README, "Production").
+An Ubuntu 24.04 VM (2 vCPU, 1 GiB, 20 GB) for [snowcast](https://github.com/dom-schulz/snowcast)'s one-node Docker Swarm. Cloud-init installs Docker, git and unattended-upgrades, adds the admin user with `admin-keys.pub` (key-only SSH), creates `/opt/snowcast` and runs `docker swarm init`. The checkout and secrets are by hand; releases pull images built by snowcast's CI (its README, "Production").
 
 The VM is stateful (the Postgres volume), so Terraform never replaces it: `prevent_destroy` is set, and a new cloud image or changed user data is ignored. Cloud-init runs only at first boot; change keys on the host.
 

@@ -104,7 +104,7 @@ variable "cpu_cores" {
 
 variable "memory_mb" {
   type    = number
-  default = 2048
+  default = 1024 # ~350 MiB in use; images are built in CI, not here
 }
 
 variable "disk_gb" {
