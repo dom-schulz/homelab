@@ -108,3 +108,28 @@ func TestPoolVMsListsOnlyQemu(t *testing.T) {
 		t.Errorf("PoolVMs = %+v", vms)
 	}
 }
+
+func TestConfigureCloudInitSetsDeployAddress(t *testing.T) {
+	p, seen := fakePVE(t, map[string]func(http.ResponseWriter){
+		"PUT /nodes/pve/qemu/9203/config": data(`null`),
+	})
+	if err := p.ConfigureCloudInit(context.Background(), 9203); err != nil {
+		t.Fatalf("ConfigureCloudInit: %v", err)
+	}
+	if got := (*seen)[0].Form.Get("ipconfig1"); got != "ip=10.10.20.103/24" {
+		t.Errorf("ipconfig1 = %q", got)
+	}
+}
+
+func TestDeployAddressStaysInRange(t *testing.T) {
+	for vmid, want := range map[int]string{9200: "10.10.20.100/24", 9209: "10.10.20.109/24"} {
+		if got, err := deployAddress(vmid); err != nil || got != want {
+			t.Errorf("deployAddress(%d) = %q, %v; want %q", vmid, got, err, want)
+		}
+	}
+	for _, vmid := range []int{9199, 9210, 910} {
+		if _, err := deployAddress(vmid); err == nil {
+			t.Errorf("deployAddress(%d): want an error", vmid)
+		}
+	}
+}

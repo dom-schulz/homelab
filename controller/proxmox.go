@@ -183,13 +183,28 @@ func (p *Proxmox) Clone(ctx context.Context, templateID, newID int, name, pool s
 }
 
 // ConfigureCloudInit drops the builder's custom user data inherited from the
-// template, so Proxmox generates defaults (hostname = VM name), and skips the
-// first-boot package upgrade.
+// template, so Proxmox generates defaults (hostname = VM name), skips the
+// first-boot package upgrade, and sets the deploy address on net1.
 func (p *Proxmox) ConfigureCloudInit(ctx context.Context, vmid int) error {
+	ip, err := deployAddress(vmid)
+	if err != nil {
+		return err
+	}
 	return p.do(ctx, http.MethodPut, p.vmPath(vmid, "/config"), url.Values{
 		"delete":    {"cicustom"},
 		"ciupgrade": {"0"},
+		"ipconfig1": {"ip=" + ip},
 	}, nil)
+}
+
+// deployAddress is runner VMID 9200+n's address on vmbr2, 10.10.20.(100+n)/24.
+// The snowcast host's firewall accepts SSH from exactly .100-.109.
+func deployAddress(vmid int) (string, error) {
+	n := vmid - 9200
+	if n < 0 || n > 9 {
+		return "", fmt.Errorf("VM %d has no deploy address: only 9200-9209 map to 10.10.20.100-109", vmid)
+	}
+	return fmt.Sprintf("10.10.20.%d/24", 100+n), nil
 }
 
 func (p *Proxmox) Start(ctx context.Context, vmid int) error {

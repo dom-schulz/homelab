@@ -65,3 +65,11 @@ resource "proxmox_acl" "runner_network" {
   role_id   = proxmox_virtual_environment_role.runner_network.role_id
   propagate = true
 }
+
+# net1 of the template, for snowcast deploys; clone checks SDN.Use on every bridge.
+resource "proxmox_acl" "runner_deploy_network" {
+  path      = "/sdn/zones/localnetwork/${var.deploy_bridge}"
+  user_id   = proxmox_virtual_environment_user.controller.user_id
+  role_id   = proxmox_virtual_environment_role.runner_network.role_id
+  propagate = true
+}
