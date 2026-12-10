@@ -1,0 +1,11 @@
+proxmox_api_url = "https://proxmox.example:8006/"
+proxmox_insecure_tls = true
+proxmox_node = "pve"
+proxmox_ssh_address = "192.168.1.50"
+# Pick an unused ID away from the template (910), runners (9200-9209) and controller (920).
+vm_id = 930
+dns_servers = ["192.168.1.1"]
+# host_bridge = "vmbr2"
+# host_address = "10.10.20.2/24"
+# ssh_source = "10.10.20.1"
+# swarm_address_pool = "10.78.0.0/16"
