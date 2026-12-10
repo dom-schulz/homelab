@@ -1,6 +1,6 @@
 # snowcast host
 
-An Ubuntu 24.04 VM (VMID 930 by example; 2 vCPU, 2 GiB, 20 GB) that runs [snowcast](https://github.com/dom-schulz/snowcast) as a one-node Docker Swarm. Cloud-init installs Docker from Docker's apt repo, git and unattended-upgrades, creates the admin user with the keys in `admin-keys.pub` (key-only SSH), creates `/opt/snowcast` for that user and runs `docker swarm init`. Nothing else: snowcast's checkout, secrets and deploys are by hand (snowcast's README, "Production").
+An Ubuntu 24.04 VM (2 vCPU, 2 GiB, 20 GB) for [snowcast](https://github.com/dom-schulz/snowcast)'s one-node Docker Swarm. Cloud-init installs Docker, git and unattended-upgrades, adds the admin user with `admin-keys.pub` (key-only SSH), creates `/opt/snowcast` and runs `docker swarm init`. The checkout, secrets and deploys are by hand (snowcast's README, "Production").
 
 The VM is stateful (the Postgres volume), so Terraform never replaces it: `prevent_destroy` is set, and a new cloud image or changed user data is ignored. Cloud-init runs only at first boot; change keys on the host.
 
@@ -8,9 +8,7 @@ Access model and firewall: `docs/snowcast-host.md`.
 
 ## Address
 
-`net0` on `vmbr0` takes DHCP for the internet. `net1` is on `vmbr2`, a bridge with no physical port that only pve (`10.10.20.1`) and this VM (`10.10.20.2`) are on, as `vmbr1` is for the controller. Swarm advertises `10.10.20.2`, which must never change; a static address on `vmbr0` would depend on a free spot outside the Xfinity gateway's DHCP pool, which it can't reliably reserve. It also gives SSH a single fixed source: NetBird traffic leaves pve masqueraded as `10.10.20.1`.
-
-Swarm's default address pool, `10.0.0.0/8`, overlaps the LAN, so it is initialised with `10.78.0.0/16`.
+`net0` (`vmbr0`, DHCP) is for the internet. `net1` is on `vmbr2`, a host-only bridge with just pve (`10.10.20.1`) and this VM (`10.10.20.2`), like the controller's `vmbr1`. Swarm advertises `10.10.20.2`, which must never change, and the Xfinity gateway can't reliably reserve a LAN address. Swarm's default pool (`10.0.0.0/8`) overlaps the LAN, so it uses `10.78.0.0/16`.
 
 ## Before the first apply (on pve, once)
 
