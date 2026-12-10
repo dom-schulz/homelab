@@ -9,3 +9,5 @@ dns_servers = ["192.168.1.1"]
 # host_address = "10.10.20.2/24"
 # ssh_source = "10.10.20.1"
 # swarm_address_pool = "10.78.0.0/16"
+# Public half of the deploy key in snowcast's GitHub environment, if set at creation.
+# deploy_public_key = "ssh-ed25519 AAAA... snowcast-deploy"

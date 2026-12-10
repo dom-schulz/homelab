@@ -69,9 +69,22 @@ resource "proxmox_virtual_environment_vm" "runner_template_builder" {
         gateway = var.vm_ipv4_gateway
       }
     }
+    # Static, so net1 never waits for DHCP; outside the range the snowcast host
+    # accepts. The controller replaces it on each clone.
+    ip_config {
+      ipv4 {
+        address = var.deploy_builder_address
+      }
+    }
   }
   network_device {
     bridge   = var.network_bridge
+    model    = "virtio"
+    firewall = true
+  }
+  # For snowcast deploys. The controller sets each clone's address from its VMID.
+  network_device {
+    bridge   = var.deploy_bridge
     model    = "virtio"
     firewall = true
   }
@@ -97,10 +110,11 @@ resource "proxmox_virtual_environment_firewall_options" "runner_template" {
   }
 }
 
-# Rules match in order: allow DNS to the resolver, drop every private, NetBird
-# and link-local IPv4 destination, and reject all IPv6 (LAN hosts have global
-# IPv6 addresses; rejecting makes clients fall back to IPv4 at once). The rest of
-# IPv4 (the internet) is allowed by the outbound policy.
+# Rules match in order: allow DNS to the resolver and SSH to the snowcast host,
+# drop every other private, NetBird and link-local IPv4 destination, and reject
+# all IPv6 (LAN hosts have global IPv6 addresses; rejecting makes clients fall
+# back to IPv4 at once). The rest of IPv4 (the internet) is allowed by the
+# outbound policy.
 resource "proxmox_virtual_environment_firewall_rules" "runner_template" {
   node_name = var.proxmox_node
   vm_id     = proxmox_virtual_environment_vm.runner_template_builder.vm_id
@@ -115,6 +129,14 @@ resource "proxmox_virtual_environment_firewall_rules" "runner_template" {
       dport   = "53"
       comment = "DNS"
     }
+  }
+  rule {
+    type    = "out"
+    action  = "ACCEPT"
+    dest    = var.snowcast_host
+    proto   = "tcp"
+    dport   = "22"
+    comment = "snowcast deploys, forced-command key"
   }
   dynamic "rule" {
     for_each = var.runner_blocked_ipv4

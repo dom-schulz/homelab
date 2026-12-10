@@ -29,3 +29,9 @@ variable "network_bridge" {
   type    = string
   default = "vmbr0"
 }
+
+variable "deploy_bridge" {
+  description = "Host-only bridge to the snowcast host (terraform/snowcast-host)."
+  type        = string
+  default     = "vmbr2"
+}

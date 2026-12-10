@@ -25,8 +25,8 @@ A dedicated user `gha-controller@pve` with token `controller` (`privsep 0`, so t
 | Clone the template | `POST /nodes/{node}/qemu/910/clone` | `VM.Clone` on the source | `/vms/910` |
 | Place the clone in the pool | same call with `pool=gha-runners` | `VM.Allocate` on the pool | `/pool/gha-runners` |
 | Allocate the clone's disk | same call | `Datastore.AllocateSpace` | `/storage/local-lvm` |
-| Attach the clone's network | same call | `SDN.Use` | `/sdn/zones/localnetwork/vmbr0` |
-| Drop inherited `cicustom`, set `ciupgrade=0` | `PUT .../qemu/{vmid}/config` | `VM.Config.Cloudinit` | `/pool/gha-runners` |
+| Attach the clone's networks | same call | `SDN.Use` on each bridge | `/sdn/zones/localnetwork/vmbr0`, `/sdn/zones/localnetwork/vmbr2` |
+| Drop inherited `cicustom`, set `ciupgrade=0` and the deploy address (`ipconfig1`) | `PUT .../qemu/{vmid}/config` | `VM.Config.Cloudinit` | `/pool/gha-runners` |
 | Start and stop | `POST .../status/start`, `.../status/stop` | `VM.PowerMgmt` | `/pool/gha-runners` |
 | Read VM status | `GET .../status/current` | `VM.Audit` | `/pool/gha-runners` |
 | Wait for the guest agent | `POST .../agent/ping` | `VM.GuestAgent.Audit` | `/pool/gha-runners` |
@@ -61,7 +61,7 @@ curl -sk -H "Authorization: PVEAPIToken=gha-controller@pve!controller=<secret>" 
   https://<pve>:8006/api2/json/access/permissions
 ```
 
-The result should list only `/pool/gha-runners` (and the VMs in it), `/vms/910`, `/storage/local-lvm`, and `/sdn/zones/localnetwork/vmbr0`.
+The result should list only `/pool/gha-runners` (and the VMs in it), `/vms/910`, `/storage/local-lvm`, and `/sdn/zones/localnetwork/{vmbr0,vmbr2}`.
 
 ## Accepted breadth
 
@@ -88,6 +88,6 @@ A dedicated thin pool for runners would isolate their space and narrow `Datastor
 
 ## Not yet verified
 
-- That `cicustom` and `ciupgrade` changes need only `VM.Config.Cloudinit`. The config endpoint accepts any `VM.Config.*` privilege at entry and checks individual options afterwards. If the controller gets a 403 there, the missing privilege belongs in `GhaRunnerPool`.
+- That `cicustom`, `ciupgrade` and `ipconfig1` changes need only `VM.Config.Cloudinit`. qemu-server's `check_vm_modify_config_perm` says so (`ipconfigN` counts as a cloud-init option, not a network one), but it is untested live. The config endpoint accepts any `VM.Config.*` privilege at entry and checks individual options afterwards. If the controller gets a 403 there, the missing privilege belongs in `GhaRunnerPool`.
 
 Confirmed by the controller's first live run: the clone's `SDN.Use` check is on `/sdn/zones/localnetwork/vmbr0` for a plain Linux bridge (Proxmox names the path in its 403).

@@ -24,9 +24,11 @@ resource "proxmox_virtual_environment_file" "cloud_init" {
   source_raw {
     file_name = "${var.hostname}-cloud-init.yaml"
     data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
-      hostname           = var.hostname
-      admin_username     = var.admin_username
-      admin_keys         = local.admin_keys
+      hostname       = var.hostname
+      admin_username = var.admin_username
+      admin_keys = concat(local.admin_keys, var.deploy_public_key == null ? [] : [
+        "restrict,command=\"/opt/snowcast/scripts/prod.sh ssh\" ${var.deploy_public_key}",
+      ])
       swarm_address      = local.host_ip
       swarm_address_pool = var.swarm_address_pool
     })
@@ -117,7 +119,7 @@ resource "proxmox_virtual_environment_firewall_options" "snowcast" {
   output_policy = "ACCEPT"
 }
 
-# Rules match in order. In: SSH from pve's host_bridge address only. Out: DNS,
+# Rules match in order. In: SSH from pve's host_bridge address and runners. Out: DNS,
 # then drop private, NetBird and link-local IPv4 and reject IPv6, as for the
 # runners. The rest of IPv4 (GitHub, Docker Hub, Cloudflare, weather APIs) is
 # allowed by the outbound policy.
@@ -133,6 +135,15 @@ resource "proxmox_virtual_environment_firewall_rules" "snowcast" {
     proto   = "tcp"
     dport   = "22"
     comment = "SSH, admin workstation over NetBird via pve"
+  }
+  rule {
+    type    = "in"
+    action  = "ACCEPT"
+    iface   = "net1"
+    source  = var.runner_sources
+    proto   = "tcp"
+    dport   = "22"
+    comment = "SSH, runner deploys (forced-command key)"
   }
   dynamic "rule" {
     for_each = setproduct(var.dns_servers, ["udp", "tcp"])

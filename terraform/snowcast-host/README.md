@@ -4,7 +4,7 @@ An Ubuntu 24.04 VM (2 vCPU, 2 GiB, 20 GB) for [snowcast](https://github.com/dom-
 
 The VM is stateful (the Postgres volume), so Terraform never replaces it: `prevent_destroy` is set, and a new cloud image or changed user data is ignored. Cloud-init runs only at first boot; change keys on the host.
 
-Access model and firewall: `docs/snowcast-host.md`.
+Access model, firewall and the runners' deploy key (`deploy_public_key`): `docs/snowcast-host.md`.
 
 ## Address
 
@@ -26,7 +26,7 @@ The Terraform token (`root@pam!terraform`) makes the same API calls as for `terr
 pveum acl modify /sdn/zones/localnetwork/vmbr2 --tokens 'root@pam!terraform' --roles PVESDNUser
 ```
 
-The controller's token gets nothing: the VM is outside `gha-runners`.
+The same grant covers `terraform/runner-template/`, whose template also has a NIC on `vmbr2`. The controller's token gets nothing on this VM (it is outside `gha-runners`).
 
 ## Create
 

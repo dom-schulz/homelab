@@ -111,3 +111,15 @@ variable "disk_gb" {
   type    = number
   default = 20
 }
+
+variable "runner_sources" {
+  description = "Runner deploy addresses on host_bridge; the controller gives VMID 9200+n 10.10.20.(100+n)."
+  type        = string
+  default     = "10.10.20.100-10.10.20.109"
+}
+
+variable "deploy_public_key" {
+  description = "Runners' deploy key, limited to scripts/prod.sh ssh. Only read at first boot."
+  type        = string
+  default     = null
+}
