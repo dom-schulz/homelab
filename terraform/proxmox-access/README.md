@@ -7,7 +7,7 @@ Proxmox users, roles, pools and ACLs for the runner controller. It is its own Te
 | Pool `gha-runners` | Holds runner clones. Pool ACLs apply to every VM in it. The template is deliberately not a member. |
 | User `gha-controller@pve` | The controller's identity. It has no password and cannot log in. |
 | Roles `GhaRunnerPool`, `GhaTemplateClone`, `GhaRunnerStorage`, `GhaRunnerNetwork` | Each privilege is the one a controller API call requires. |
-| ACLs on `/pool/gha-runners`, `/storage/local-lvm`, `/sdn/zones/localnetwork/vmbr0` | Grant those roles to the user. |
+| ACLs on `/pool/gha-runners`, `/storage/local-lvm`, `/sdn/zones/localnetwork/{vmbr0,vmbr2}` | Grant those roles to the user. `vmbr2` is the template's deploy NIC (`docs/snowcast-host.md`). |
 
 Two pieces live elsewhere:
 
@@ -23,7 +23,7 @@ This root uses the same Terraform token as the other roots (`PROXMOX_VE_API_TOKE
 | Role | Privileges | Granted on | Needed for |
 |---|---|---|---|
 | `TerraformAccess` | `Sys.Audit`, `Sys.Modify`, `User.Modify` | `/access` | Reading and updating the user, creating and updating roles |
-| `TerraformAcl` | `Permissions.Modify`, `Pool.Audit`, `Pool.Allocate` | `/pool/gha-runners`, `/storage/local-lvm`, `/sdn/zones/localnetwork/vmbr0`, `/vms` | Managing ACLs on those paths, and the pool |
+| `TerraformAcl` | `Permissions.Modify`, `Pool.Audit`, `Pool.Allocate` | `/pool/gha-runners`, `/storage/local-lvm`, `/sdn/zones/localnetwork/vmbr0`, `/sdn/zones/localnetwork/vmbr2`, `/vms` | Managing ACLs on those paths, and the pool |
 
 `TerraformAcl` is on all of `/vms` rather than `/vms/910`, because Proxmox deletes ACLs on a VM when it is destroyed, and the template is rebuilt.
 
@@ -35,7 +35,7 @@ A token cannot grant itself access it does not have yet, so these grants are mad
 pveum role add TerraformAccess --privs "Sys.Audit,Sys.Modify,User.Modify"
 pveum role add TerraformAcl    --privs "Permissions.Modify,Pool.Audit,Pool.Allocate"
 pveum acl modify /access --tokens 'root@pam!terraform' --roles TerraformAccess
-for p in /pool/gha-runners /storage/local-lvm /sdn/zones/localnetwork/vmbr0 /vms; do
+for p in /pool/gha-runners /storage/local-lvm /sdn/zones/localnetwork/vmbr0 /sdn/zones/localnetwork/vmbr2 /vms; do
   pveum acl modify "$p" --tokens 'root@pam!terraform' --roles TerraformAcl
 done
 ```
@@ -48,7 +48,7 @@ Apply this root before `terraform/runner-template/`, whose template grant refers
 cd terraform/proxmox-access
 cp terraform.tfvars.example terraform.tfvars   # fill in
 terraform init
-terraform plan    # new setup: pool, user, 4 roles, 3 ACLs
+terraform plan    # new setup: pool, user, 4 roles, 4 ACLs
 terraform apply
 ```
 
@@ -87,7 +87,7 @@ The existing token keeps working throughout. Terraform never touches it.
 
 ## Verify
 
-From the controller container, the token's effective permissions should list only the pool and its VMs, `/vms/910`, `/storage/local-lvm` and `/sdn/zones/localnetwork/vmbr0`:
+From the controller container, the token's effective permissions should list only the pool and its VMs, `/vms/910`, `/storage/local-lvm` and `/sdn/zones/localnetwork/{vmbr0,vmbr2}`:
 
 ```sh
 curl -s -H "Authorization: PVEAPIToken=gha-controller@pve!controller=<secret>" \

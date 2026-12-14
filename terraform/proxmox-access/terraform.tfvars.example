@@ -5,3 +5,4 @@ proxmox_insecure_tls = true
 # runner_pool = "gha-runners"
 # vm_storage = "local-lvm"
 # network_bridge = "vmbr0"
+# deploy_bridge = "vmbr2"

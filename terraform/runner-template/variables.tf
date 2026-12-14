@@ -129,3 +129,21 @@ variable "controller_user" {
   type        = string
   default     = "gha-controller@pve"
 }
+
+variable "deploy_bridge" {
+  description = "Host-only bridge to the snowcast host (terraform/snowcast-host)."
+  type        = string
+  default     = "vmbr2"
+}
+
+variable "snowcast_host" {
+  description = "The snowcast host's address on deploy_bridge, the one local destination runners may reach (TCP 22)."
+  type        = string
+  default     = "10.10.20.2"
+}
+
+variable "deploy_builder_address" {
+  description = "The builder's own net1 address; clones get theirs from the controller."
+  type        = string
+  default     = "10.10.20.99/24"
+}

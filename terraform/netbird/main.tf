@@ -17,6 +17,9 @@ resource "netbird_group" "routing_peer" {
 resource "netbird_group" "runner_resource" {
   name = "homelab-runner-resource"
 }
+resource "netbird_group" "snowcast_resource" {
+  name = "homelab-snowcast-resource"
+}
 resource "netbird_network" "homelab" {
   name        = "homelab"
   description = "Resources routed through the Proxmox NetBird peer."
@@ -27,6 +30,14 @@ resource "netbird_network_resource" "runner" {
   description = "Ephemeral GitHub Actions runner template builder VM."
   address     = var.runner_address
   groups      = [netbird_group.runner_resource.id]
+  enabled     = true
+}
+resource "netbird_network_resource" "snowcast" {
+  network_id  = netbird_network.homelab.id
+  name        = "snowcast"
+  description = "snowcast app VM, on pve's host-only bridge."
+  address     = var.snowcast_address
+  groups      = [netbird_group.snowcast_resource.id]
   enabled     = true
 }
 resource "netbird_network_router" "proxmox" {
@@ -82,5 +93,21 @@ resource "netbird_policy" "runner_ssh" {
     ports         = ["22"]
     sources       = [netbird_group.admin_workstation.id]
     destinations  = [netbird_group.runner_resource.id]
+  }
+}
+resource "netbird_policy" "snowcast_ssh" {
+  name        = "homelab-admin-to-snowcast"
+  description = "Allow the admin workstation to reach the snowcast VM over SSH."
+  enabled     = true
+  rule {
+    name          = "ssh"
+    description   = "snowcast SSH administration"
+    enabled       = true
+    action        = "accept"
+    bidirectional = true
+    protocol      = "tcp"
+    ports         = ["22"]
+    sources       = [netbird_group.admin_workstation.id]
+    destinations  = [netbird_group.snowcast_resource.id]
   }
 }

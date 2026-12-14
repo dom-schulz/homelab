@@ -16,6 +16,7 @@ updates:
       - /terraform/proxmox-access
       - /terraform/proxmox-firewall
       - /terraform/runner-template
+      - /terraform/snowcast-host
     schedule:
       interval: weekly
     groups:
