@@ -12,6 +12,7 @@ updates:
   - package-ecosystem: terraform
     directories:
       - /terraform/controller
+      - /terraform/grafana
       - /terraform/netbird
       - /terraform/proxmox-access
       - /terraform/proxmox-firewall
