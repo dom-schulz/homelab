@@ -3,9 +3,9 @@
 # and pct exec), so only SSH to pve is needed, not the container's address.
 #
 # Safe to rerun. On a fresh container it also does the one-time setup: the
-# service user, /etc/gha-controller, pve's CA certificate, the "pve" hosts
-# entry, and the two credentials from ~/.config/homelab (controller.env and
-# github-app.pem). Credentials already in the container are never overwritten.
+# service user, /etc/gha-controller, pve's CA certificate and the "pve" hosts
+# entry. controller.env and github-app.pem in ~/.config/homelab are the source
+# of truth: each run copies whichever exist over the container's.
 #
 # Usage: scripts/deploy-controller.sh root@<pve address> [container id, default 920]
 #
@@ -46,16 +46,18 @@ ct update-ca-certificates >/dev/null
 api_ip=$(ip -4 -br addr show vmbr1 | awk '{print $3}' | cut -d/ -f1)
 ct sh -c "grep -q ' pve\$' /etc/hosts || echo '$api_ip pve' >> /etc/hosts"
 
-pct push "$VMID" "$STAGE/gha-controller" /usr/local/bin/gha-controller --perms 0755
+# The running binary can't be overwritten ("Text file busy"); renaming over it can.
+pct push "$VMID" "$STAGE/gha-controller" /usr/local/bin/gha-controller.new --perms 0755
+ct mv -f /usr/local/bin/gha-controller.new /usr/local/bin/gha-controller
 pct push "$VMID" "$STAGE/gha-controller.service" /etc/systemd/system/gha-controller.service --perms 0644
 ct systemctl daemon-reload
 ct systemctl enable --quiet gha-controller.service
 
 for f in controller.env github-app.pem; do
-  if [ -f "$STAGE/$f" ] && ! ct test -f "/etc/gha-controller/$f"; then
+  if [ -f "$STAGE/$f" ]; then
     pct push "$VMID" "$STAGE/$f" "/etc/gha-controller/$f" --perms 0600
     ct chown gha-controller:gha-controller "/etc/gha-controller/$f"
-    echo "Installed credential $f."
+    echo "Installed $f."
   fi
 done
 

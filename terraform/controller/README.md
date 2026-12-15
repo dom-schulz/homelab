@@ -42,7 +42,7 @@ Then, with SSH access to pve:
 scripts/deploy-controller.sh root@<pve address>
 ```
 
-It cross-compiles a static binary and installs it in container 920 with `pct push` and `pct exec`, so it never needs the container's own address. Rerun it to ship a new version; a restart stops any in-flight job. On a fresh container it also creates the `gha-controller` user and `/etc/gha-controller`, and copies in the credentials; credentials already there are never overwritten, so to change one, edit it in the container and `systemctl restart gha-controller`. Stop any controller running elsewhere first; two would compete for jobs.
+It cross-compiles a static binary and installs it in container 920 with `pct push` and `pct exec`, so it never needs the container's own address. Rerun it to ship a new version; a restart stops any in-flight job. On a fresh container it also creates the `gha-controller` user and `/etc/gha-controller`. Every run copies `controller.env` and `github-app.pem` from `~/.config/homelab` over the container's, so edit them there and rerun. Stop any controller running elsewhere first; two would compete for jobs.
 
 The controller verifies the Proxmox API certificate, so the container must trust the Proxmox cluster CA. Without verification, any host on the LAN, runner VMs included, could impersonate pve with ARP spoofing and receive the token. pve's node certificate lists `DNS:pve` but only the LAN IP (check with `openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -ext subjectAltName`), so the controller uses the name and resolves it to pve's `vmbr1` address. The script installs `/etc/pve/pve-root-ca.pem` and adds that hosts entry on every run; Proxmox rewrites only its own marked section of a container's `/etc/hosts`, so the line stays.
 
