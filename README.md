@@ -22,6 +22,7 @@ The first working Immich VM validated that this Proxmox host can run self-hosted
 - Proxmox users, roles and ACLs: terraform/proxmox-access/README.md
 - Proxmox host firewall: terraform/proxmox-firewall/README.md
 - snowcast host VM: terraform/snowcast-host/README.md, docs/snowcast-host.md
+- Monitoring (Grafana, Loki, Prometheus on Compose): monitoring/README.md
 - Ephemeral runner plan: plans/ephemeral-github-runners.md
 
 The repository intentionally does not contain GitHub App credentials, Proxmox credentials, Terraform state, or runner registration tokens.

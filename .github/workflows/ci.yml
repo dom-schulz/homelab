@@ -49,3 +49,26 @@ jobs:
             terraform -chdir="$dir" validate
             echo "::endgroup::"
           done
+
+  monitoring:
+    runs-on: ubuntu-latest
+    env:
+      GRAFANA_ADMIN_PASSWORD: placeholder
+      PUSH_PASSWORD: placeholder
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: compose config
+        run: docker compose -f monitoring/compose.yml config -q
+      # Each check runs in the image compose.yml pins, so Dependabot bumps are checked too.
+      - name: promtool check config
+        run: |
+          image=$(docker compose -f monitoring/compose.yml config --format json | jq -r .services.prometheus.image)
+          docker run --rm -v "$PWD/monitoring:/m:ro" --entrypoint promtool "$image" check config /m/prometheus.yml
+      - name: loki -verify-config
+        run: |
+          image=$(docker compose -f monitoring/compose.yml config --format json | jq -r .services.loki.image)
+          docker run --rm -v "$PWD/monitoring:/m:ro" "$image" -config.file=/m/loki.yml -verify-config
+      - name: shellcheck
+        run: shellcheck scripts/deploy-monitoring.sh monitoring/proxy/htpasswd.sh

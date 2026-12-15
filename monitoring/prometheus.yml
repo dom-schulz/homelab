@@ -1,0 +1,8 @@
+# Hosts push through remote write (/api/v1/write); Prometheus only scrapes itself.
+global:
+  scrape_interval: 60s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
