@@ -123,3 +123,9 @@ variable "deploy_public_key" {
   type        = string
   default     = null
 }
+
+variable "perf_source" {
+  description = "A LAN address allowed to snowcast's perf mode (TCP 8080 on net0) while load testing; null closes it."
+  type        = string
+  default     = null
+}
