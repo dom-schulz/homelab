@@ -13,13 +13,17 @@ import (
 	"github.com/google/go-github/v93/github"
 )
 
-// defaultRunnerGroupID is the "Default" group every repository has.
-const defaultRunnerGroupID = 1
+const (
+	// defaultRunnerGroupID is the "Default" group every repository has.
+	defaultRunnerGroupID = 1
+	// maxRepositories bounds the API calls per poll (two or more per repository).
+	maxRepositories = 5
+)
 
 // GitHub wraps the Actions API calls the controller makes as the GitHub App.
+// The repositories it serves are the ones the App is installed on.
 type GitHub struct {
 	client *github.Client
-	repos  []Repository
 	label  string
 }
 
@@ -32,7 +36,24 @@ func NewGitHub(cfg Config) (*GitHub, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &GitHub{client: client, repos: cfg.Repositories, label: cfg.RunnerLabel}, nil
+	return &GitHub{client: client, label: cfg.RunnerLabel}, nil
+}
+
+// repositories lists the repositories the App is installed on, so the
+// installation's repository selection is the allowlist.
+func (g *GitHub) repositories(ctx context.Context) ([]Repository, error) {
+	list, _, err := g.client.Apps.ListRepos(ctx, &github.ListOptions{PerPage: 100})
+	if err != nil {
+		return nil, fmt.Errorf("listing the App's repositories: %w", err)
+	}
+	if n := len(list.Repositories); n > maxRepositories {
+		return nil, fmt.Errorf("the App is installed on %d repositories; the limit is %d", n, maxRepositories)
+	}
+	repos := make([]Repository, 0, len(list.Repositories))
+	for _, r := range list.Repositories {
+		repos = append(repos, Repository{Owner: r.GetOwner().GetLogin(), Name: r.GetName()})
+	}
+	return repos, nil
 }
 
 type QueuedJob struct {
@@ -44,10 +65,14 @@ type QueuedJob struct {
 }
 
 // OldestQueuedJob returns the queued job with the runner label that has waited
-// longest across all allowlisted repositories, or nil if there is none.
+// longest across the installation's repositories, or nil if there is none.
 func (g *GitHub) OldestQueuedJob(ctx context.Context) (*QueuedJob, error) {
+	repos, err := g.repositories(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var oldest *QueuedJob
-	for _, repo := range g.repos {
+	for _, repo := range repos {
 		// A run with one waiting job is "queued"; a run with another job already
 		// running is "in_progress", so check both.
 		for _, status := range []string{"queued", "in_progress"} {
@@ -130,10 +155,14 @@ type RegisteredRunner struct {
 }
 
 // ListRunners returns the controller's runners (named with runnerNamePrefix)
-// registered in the allowlisted repositories.
+// registered in the installation's repositories.
 func (g *GitHub) ListRunners(ctx context.Context) ([]RegisteredRunner, error) {
+	repos, err := g.repositories(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var out []RegisteredRunner
-	for _, repo := range g.repos {
+	for _, repo := range repos {
 		opts := &github.ListRunnersOptions{ListOptions: github.ListOptions{PerPage: 100}}
 		for {
 			runners, resp, err := g.client.Actions.ListRunners(ctx, repo.Owner, repo.Name, opts)

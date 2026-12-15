@@ -6,7 +6,7 @@ Every permission below was taken from the API documentation for the specific cal
 
 ## GitHub App
 
-Created under the personal account, installed with **Only select repositories** (the allowlist, at most five). Webhooks are disabled because the controller polls.
+Created under the personal account, installed with **Only select repositories**. That selection is the allowlist: the controller serves the repositories the App is installed on (at most five, via `GET /installation/repositories`, which needs no extra permission). Webhooks are disabled because the controller polls.
 
 | Repository permission | Access | Needed for |
 |---|---|---|

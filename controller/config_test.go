@@ -12,7 +12,6 @@ const validConfig = `# controller config
 GITHUB_APP_ID=123
 GITHUB_APP_PRIVATE_KEY_FILE=/home/me/.config/homelab/gha-runners.pem
 GITHUB_INSTALLATION_ID=456
-GITHUB_REPOSITORIES=dom-schulz/homelab, dom-schulz/drydock
 PROXMOX_API_URL=https://192.0.2.10:8006/
 PROXMOX_API_TOKEN="gha-controller@pve!controller=secret"
 PROXMOX_TLS_INSECURE=true
@@ -40,9 +39,6 @@ func TestLoadConfig(t *testing.T) {
 	if cfg.GitHubAppID != 123 || cfg.GitHubInstallationID != 456 {
 		t.Errorf("app IDs = %d, %d", cfg.GitHubAppID, cfg.GitHubInstallationID)
 	}
-	if len(cfg.Repositories) != 2 || cfg.Repositories[1].String() != "dom-schulz/drydock" {
-		t.Errorf("repositories = %v", cfg.Repositories)
-	}
 	if cfg.ProxmoxURL != "https://192.0.2.10:8006" || cfg.ProxmoxToken != "gha-controller@pve!controller=secret" {
 		t.Errorf("proxmox = %q %q", cfg.ProxmoxURL, cfg.ProxmoxToken)
 	}
@@ -66,7 +62,6 @@ func TestLoadConfigRejectsReadableFile(t *testing.T) {
 
 func TestLoadConfigReportsEveryProblem(t *testing.T) {
 	body := strings.NewReplacer(
-		"GITHUB_REPOSITORIES=dom-schulz/homelab, dom-schulz/drydock", "GITHUB_REPOSITORIES=a/1,a/2,a/3,a/4,a/5,a/6",
 		"MAX_CONCURRENT_RUNNERS=1", "MAX_CONCURRENT_RUNNERS=3",
 		"PROXMOX_RUNNER_TEMPLATE_VMID=910", "PROXMOX_RUNNER_TEMPLATE_VMID=9205",
 		"RUNNER_LABEL=homelab-ephemeral", "RUNER_LABEL=typo",
@@ -77,7 +72,7 @@ func TestLoadConfigReportsEveryProblem(t *testing.T) {
 	if err == nil {
 		t.Fatal("want error")
 	}
-	for _, want := range []string{"limit is 5", "MAX_CONCURRENT_RUNNERS must be 1", "inside the runner VM ID range", "RUNNER_LABEL is required", "unknown key RUNER_LABEL", "POLL_INTERVAL_SECONDS must be at least 10"} {
+	for _, want := range []string{"MAX_CONCURRENT_RUNNERS must be 1", "inside the runner VM ID range", "RUNNER_LABEL is required", "unknown key RUNER_LABEL", "POLL_INTERVAL_SECONDS must be at least 10"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error missing %q:\n%v", want, err)
 		}
