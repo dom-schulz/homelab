@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/go-github/v93/github"
@@ -12,6 +13,9 @@ import (
 
 func fakeGitHubAPI(t *testing.T, routes map[string]string) *GitHub {
 	t.Helper()
+	if _, ok := routes["GET /installation/repositories"]; !ok {
+		routes["GET /installation/repositories"] = installedAB
+	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := r.Method + " " + r.URL.Path
 		if status := r.URL.Query().Get("status"); status != "" {
@@ -32,10 +36,20 @@ func fakeGitHubAPI(t *testing.T, routes map[string]string) *GitHub {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &GitHub{
-		client: client,
-		repos:  []Repository{{Owner: "me", Name: "a"}, {Owner: "me", Name: "b"}},
-		label:  "homelab-ephemeral",
+	return &GitHub{client: client, label: "homelab-ephemeral"}
+}
+
+// installedAB is an installation on me/a and me/b.
+const installedAB = `{"total_count":2,"repositories":[{"name":"a","owner":{"login":"me"}},{"name":"b","owner":{"login":"me"}}]}`
+
+var repoA = Repository{Owner: "me", Name: "a"}
+
+func TestRepositoriesOverTheLimit(t *testing.T) {
+	g := fakeGitHubAPI(t, map[string]string{
+		"GET /installation/repositories": `{"total_count":6,"repositories":[{"name":"1"},{"name":"2"},{"name":"3"},{"name":"4"},{"name":"5"},{"name":"6"}]}`,
+	})
+	if _, err := g.OldestQueuedJob(context.Background()); err == nil || !strings.Contains(err.Error(), "limit is 5") {
+		t.Fatalf("want the limit error, got %v", err)
 	}
 }
 
@@ -88,15 +102,15 @@ func TestRunnerStateTreatsNotFoundAsGone(t *testing.T) {
 	g := fakeGitHubAPI(t, map[string]string{
 		"GET /repos/me/a/actions/runners/5": `{"id":5,"name":"gha-runner-9200-1","status":"online"}`,
 	})
-	exists, status, err := g.RunnerState(context.Background(), g.repos[0], 5)
+	exists, status, err := g.RunnerState(context.Background(), repoA, 5)
 	if err != nil || !exists || status != "online" {
 		t.Errorf("runner 5 = %v %q %v", exists, status, err)
 	}
-	exists, _, err = g.RunnerState(context.Background(), g.repos[0], 6)
+	exists, _, err = g.RunnerState(context.Background(), repoA, 6)
 	if err != nil || exists {
 		t.Errorf("missing runner = %v %v, want gone", exists, err)
 	}
-	if err := g.RemoveRunner(context.Background(), g.repos[0], 6); err != nil {
+	if err := g.RemoveRunner(context.Background(), repoA, 6); err != nil {
 		t.Errorf("removing a gone runner: %v", err)
 	}
 }
@@ -105,6 +119,8 @@ func TestListRunnersKeepsOnlyControllerRunnersAcrossPages(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
+		case r.URL.Path == "/installation/repositories":
+			fmt.Fprint(w, installedAB)
 		case r.URL.Path == "/repos/me/a/actions/runners" && r.URL.Query().Get("page") == "":
 			w.Header().Set("Link", `<`+"http://"+r.Host+`/repos/me/a/actions/runners?page=2>; rel="next"`)
 			fmt.Fprint(w, `{"runners":[{"id":1,"name":"gha-runner-9200-1","status":"online"},{"id":2,"name":"laptop","status":"online"}]}`)
@@ -117,7 +133,7 @@ func TestListRunnersKeepsOnlyControllerRunnersAcrossPages(t *testing.T) {
 	defer srv.Close()
 	base := srv.URL + "/"
 	client, _ := github.NewClient(github.WithURLs(&base, &base))
-	g := &GitHub{client: client, repos: []Repository{{Owner: "me", Name: "a"}, {Owner: "me", Name: "b"}}}
+	g := &GitHub{client: client}
 
 	runners, err := g.ListRunners(context.Background())
 	if err != nil {

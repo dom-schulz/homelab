@@ -77,7 +77,7 @@ type Controller struct {
 // Run polls until ctx is cancelled, cleaning up leftovers and serving one job
 // at a time. A failed poll is logged and retried on the next interval.
 func (c *Controller) Run(ctx context.Context) error {
-	c.log.Info("polling for queued jobs", "interval", c.cfg.PollInterval, "repos", len(c.cfg.Repositories), "label", c.cfg.RunnerLabel)
+	c.log.Info("polling for queued jobs", "interval", c.cfg.PollInterval, "label", c.cfg.RunnerLabel)
 	for {
 		if err := c.RunOnce(ctx, false); err != nil && ctx.Err() == nil {
 			c.log.Error("poll failed; retrying next interval", "err", err)

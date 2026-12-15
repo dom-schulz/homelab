@@ -1,6 +1,6 @@
 # Ephemeral runner controller
 
-The controller serves queued GitHub Actions jobs labeled `homelab-ephemeral` with one fresh Proxmox VM per job. It polls an allowlist of up to five repositories, picks the job that has waited longest, clones the runner template into the `gha-runners` pool, hands the VM a just-in-time runner config through the guest agent, waits for the job, and always destroys the VM.
+The controller serves queued GitHub Actions jobs labeled `homelab-ephemeral` with one fresh Proxmox VM per job. It polls the repositories its GitHub App is installed on (at most five), picks the job that has waited longest, clones the runner template into the `gha-runners` pool, hands the VM a just-in-time runner config through the guest agent, waits for the job, and always destroys the VM.
 
 The GitHub App permissions and the scoped Proxmox token are documented, with the API call behind each privilege, in [docs/runner-controller-access.md](../docs/runner-controller-access.md). No controller credential belongs in the golden image or workflow secrets.
 

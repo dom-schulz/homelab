@@ -10,17 +10,13 @@ import (
 	"time"
 )
 
-const (
-	runnerNamePrefix = "gha-runner-"
-	maxRepositories  = 5
-)
+const runnerNamePrefix = "gha-runner-"
 
 // Config is loaded from an env-style file kept outside the repository.
 type Config struct {
 	GitHubAppID          int64
 	GitHubPrivateKeyFile string
 	GitHubInstallationID int64
-	Repositories         []Repository
 	RunnerLabel          string
 
 	ProxmoxURL         string
@@ -95,7 +91,6 @@ func parseConfig(values map[string]string) (Config, error) {
 		TemplateVMID:         p.int("PROXMOX_RUNNER_TEMPLATE_VMID", ""),
 		MaxPoolVMs:           p.int("PROXMOX_MAX_POOL_VMS", "2"),
 	}
-	cfg.Repositories = p.repositories("GITHUB_REPOSITORIES")
 	cfg.VMIDMin, cfg.VMIDMax = p.vmidRange("PROXMOX_RUNNER_VMID_RANGE", "9200-9209")
 
 	// The controller runs one runner at a time; reject configs that expect more.
@@ -179,26 +174,6 @@ func (p *configParser) int64(key string) int64 {
 		p.fail("%s must be an integer, got %q", key, raw)
 	}
 	return n
-}
-
-func (p *configParser) repositories(key string) []Repository {
-	raw := p.required(key)
-	if raw == "" {
-		return nil
-	}
-	var repos []Repository
-	for _, item := range strings.Split(raw, ",") {
-		owner, name, ok := strings.Cut(strings.TrimSpace(item), "/")
-		if !ok || owner == "" || name == "" || strings.Contains(name, "/") {
-			p.fail("%s entry %q must be owner/repo", key, item)
-			continue
-		}
-		repos = append(repos, Repository{Owner: owner, Name: name})
-	}
-	if len(repos) > maxRepositories {
-		p.fail("%s lists %d repositories; the limit is %d", key, len(repos), maxRepositories)
-	}
-	return repos
 }
 
 func (p *configParser) vmidRange(key, fallback string) (int, int) {
