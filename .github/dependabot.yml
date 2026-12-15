@@ -30,3 +30,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Bumps the tag and digest together for each image in monitoring/compose.yml.
+  - package-ecosystem: docker-compose
+    directory: /monitoring
+    schedule:
+      interval: weekly
+    groups:
+      monitoring:
+        patterns: ["*"]

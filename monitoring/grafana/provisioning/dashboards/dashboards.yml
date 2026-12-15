@@ -1,0 +1,10 @@
+# Dashboard JSON committed in monitoring/grafana/dashboards is loaded read-only.
+apiVersion: 1
+
+providers:
+  - name: homelab
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana-dashboards
+      foldersFromFilesStructure: true
