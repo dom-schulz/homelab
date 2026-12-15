@@ -4,7 +4,7 @@ The snowcast VM (`terraform/snowcast-host/`) serves the public internet through 
 
 | Direction | Allowed | Everything else |
 |---|---|---|
-| In | TCP 22 on `net1` from `10.10.20.1` (pve, the admin path) and `10.10.20.100-109` (runners); DHCP | Dropped |
+| In | TCP 22 on `net1` from `10.10.20.1` (pve, the admin path) and `10.10.20.100-109` (runners); DHCP; TCP 8080 on `net0` from `perf_source`, only while set | Dropped |
 | Out | DNS to the LAN resolver; public IPv4 (GitHub, Docker Hub, Cloudflare, weather APIs) | Private, NetBird/CGNAT and link-local IPv4 dropped; IPv6 rejected |
 
 So the VM cannot reach pve, the controller, runners or anything on the LAN.

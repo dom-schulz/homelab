@@ -12,18 +12,26 @@ Access model, firewall and the runners' deploy key (`deploy_public_key`): `docs/
 
 ## Before the first apply (on pve, once)
 
-Add the bridge:
+Add the bridge to the end of `/etc/network/interfaces`, then `ifreload -a`:
 
-```sh
-cp /etc/network/interfaces /etc/network/interfaces.bak-$(date +%F)
-printf '\nauto vmbr2\niface vmbr2 inet static\n    address 10.10.20.1/24\n    bridge-ports none\n    bridge-stp off\n    bridge-fd 0\n' >> /etc/network/interfaces
-ifreload -a
 ```
+auto vmbr2
+iface vmbr2 inet static
+    address 10.10.20.1/24
+    bridge-ports none
+    bridge-stp off
+    bridge-fd 0
+    post-up iptables -t nat -I POSTROUTING 1 -m physdev --physdev-is-bridged -j RETURN
+    pre-down iptables -t nat -D POSTROUTING -m physdev --physdev-is-bridged -j RETURN
+```
+
+The two `iptables` lines keep NetBird from masquerading admin SSH twice. Its rule (`! -o lo`, by packet mark) matches again when the packet crosses the VM's firewall bridge, which has its own conntrack zone, and rewrites the source to pve's LAN address; the VM then replies out `net0` and the connection hangs. Bridged traffic never needs NAT on pve.
 
 The Terraform token (`root@pam!terraform`) makes the same API calls as for `terraform/runner-template/`, plus one that needs a new grant: attaching `net1` (`POST /nodes/{node}/qemu`) needs `SDN.Use` on `/sdn/zones/localnetwork/vmbr2`.
 
 ```sh
 pveum acl modify /sdn/zones/localnetwork/vmbr2 --tokens 'root@pam!terraform' --roles PVESDNUser
+pveum acl modify /sdn/zones/localnetwork/vmbr2 --tokens 'root@pam!terraform' --roles TerraformAcl   # for terraform/proxmox-access
 ```
 
 The same grant covers `terraform/runner-template/`, whose template also has a NIC on `vmbr2`. The controller's token gets nothing on this VM (it is outside `gha-runners`).
@@ -57,5 +65,9 @@ nc -vz -w 5 <pve LAN IP> 22          # times out
 nc -vz -w 5 10.10.20.1 22            # times out
 nc -vz -w 5 10.10.10.1 8006          # times out
 ```
+
+## Perf mode
+
+snowcast's `scripts/prod.sh perf on` publishes its proxy on port 8080. To load test from one LAN machine, set `perf_source` to its address and apply; unset it and apply again when done. Nothing else on the LAN can reach the VM either way.
 
 Unattended upgrades take security updates only: run `apt upgrade` for Docker, and reboot by hand for a new kernel.
