@@ -129,3 +129,9 @@ variable "perf_source" {
   type        = string
   default     = null
 }
+
+variable "monitoring_address" {
+  description = "The monitoring box's LAN address; snowcast's Alloy pushes to its TCP 3100 (Loki) and 9090 (Prometheus). null blocks it."
+  type        = string
+  default     = null
+}

@@ -13,3 +13,5 @@ dns_servers = ["192.168.1.1"]
 # deploy_public_key = "ssh-ed25519 AAAA... snowcast-deploy"
 # Your machine's LAN address while load testing snowcast's perf mode; unset after.
 # perf_source = "192.168.1.20"
+# The monitoring box, for Alloy to push metrics and logs to (TCP 3100, 9090).
+# monitoring_address = "192.168.1.60"

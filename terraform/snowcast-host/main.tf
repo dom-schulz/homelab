@@ -120,7 +120,7 @@ resource "proxmox_virtual_environment_firewall_options" "snowcast" {
 }
 
 # Rules match in order. In: SSH from pve's host_bridge address and runners, and
-# perf_source while load testing. Out: DNS,
+# perf_source while load testing. Out: DNS, the monitoring box (Alloy pushes),
 # then drop private, NetBird and link-local IPv4 and reject IPv6, as for the
 # runners. The rest of IPv4 (GitHub, Docker Hub, Cloudflare, weather APIs) is
 # allowed by the outbound policy.
@@ -167,6 +167,18 @@ resource "proxmox_virtual_environment_firewall_rules" "snowcast" {
       proto   = rule.value[1]
       dport   = "53"
       comment = "DNS"
+    }
+  }
+  dynamic "rule" {
+    for_each = var.monitoring_address == null ? [] : [var.monitoring_address]
+    content {
+      type    = "out"
+      action  = "ACCEPT"
+      iface   = "net0"
+      dest    = rule.value
+      proto   = "tcp"
+      dport   = "3100,9090"
+      comment = "Alloy push to the monitoring box"
     }
   }
   dynamic "rule" {
