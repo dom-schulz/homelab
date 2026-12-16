@@ -60,4 +60,4 @@ The snowcast VM drops outbound traffic to private addresses (`docs/snowcast-host
 
 ## Dashboards
 
-JSON files in `grafana/dashboards/` are provisioned read-only (subfolders become Grafana folders). Build a dashboard in the UI, export it as JSON, and commit it there.
+Managed by Terraform: `terraform/grafana/`. Datasources stay provisioned here, with fixed UIDs (`prometheus`, `loki`) that the dashboards reference.

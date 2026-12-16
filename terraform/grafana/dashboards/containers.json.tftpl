@@ -1,0 +1,61 @@
+{
+  "uid": "homelab-containers",
+  "title": "Containers",
+  "tags": ["homelab"],
+  "schemaVersion": 39,
+  "time": { "from": "now-6h", "to": "now" },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${prometheus_uid}" },
+        "query": "label_values(container_cpu_usage_seconds_total, instance)",
+        "refresh": 2
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${prometheus_uid}" },
+        "query": "label_values(container_cpu_usage_seconds_total{instance=\"$instance\"}, service)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries", "title": "CPU (cores)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${prometheus_uid}" },
+      "fieldConfig": { "defaults": { "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (rate(container_cpu_usage_seconds_total{instance=\"$instance\", service=~\"$service\"}[$__rate_interval]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Memory (working set)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${prometheus_uid}" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (container_memory_working_set_bytes{instance=\"$instance\", service=~\"$service\"})" }]
+    },
+    {
+      "type": "timeseries", "title": "Network in",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${prometheus_uid}" },
+      "fieldConfig": { "defaults": { "unit": "Bps", "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (rate(container_network_receive_bytes_total{instance=\"$instance\", service=~\"$service\"}[$__rate_interval]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Network out",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${prometheus_uid}" },
+      "fieldConfig": { "defaults": { "unit": "Bps", "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (rate(container_network_transmit_bytes_total{instance=\"$instance\", service=~\"$service\"}[$__rate_interval]))" }]
+    }
+  ]
+}

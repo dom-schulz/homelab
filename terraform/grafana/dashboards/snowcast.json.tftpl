@@ -1,0 +1,67 @@
+{
+  "uid": "homelab-snowcast",
+  "title": "snowcast",
+  "tags": ["homelab", "snowcast"],
+  "schemaVersion": 39,
+  "time": { "from": "now-3h", "to": "now" },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "${loki_uid}" },
+        "query": "label_values({stack=\"snowcast\"}, service)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries", "title": "Requests/s by status (proxy)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "min": 0, "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 20 } }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{status}}", "expr": "sum by (status) (rate({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json status | status != \"\" [$__auto]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Rate limited (429/min)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "fieldConfig": { "defaults": { "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "429", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json status | status = \"429\" [1m]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Log lines by service",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "fieldConfig": { "defaults": { "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (count_over_time({stack=\"snowcast\", service=~\"$service\"} [$__auto]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Errors by service",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "fieldConfig": { "defaults": { "min": 0 }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (count_over_time({stack=\"snowcast\", service=~\"$service\"} |~ `level=(ERROR|WARN)|\\[(error|crit|alert|emerg)\\]|panic` [$__auto]))" }]
+    },
+    {
+      "type": "logs", "title": "Errors",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "options": { "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "refId": "A", "expr": "{stack=\"snowcast\", service=~\"$service\"} |~ `level=(ERROR|WARN)|\\[(error|crit|alert|emerg)\\]|panic`" }]
+    },
+    {
+      "type": "logs", "title": "All logs",
+      "gridPos": { "x": 0, "y": 24, "w": 24, "h": 12 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "options": { "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "refId": "A", "expr": "{stack=\"snowcast\", service=~\"$service\"}" }]
+    }
+  ]
+}
