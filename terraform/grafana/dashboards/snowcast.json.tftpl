@@ -26,14 +26,14 @@
       "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
       "datasource": { "type": "loki", "uid": "${loki_uid}" },
       "fieldConfig": { "defaults": { "unit": "reqps", "min": 0, "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 20 } }, "overrides": [] },
-      "targets": [{ "refId": "A", "legendFormat": "{{status}}", "expr": "sum by (status) (rate({stack=\"snowcast\", service=\"snowcast_proxy\"} | pattern `<_> - <_> [<_>] \"<_> <_> <_>\" <status> <_>` | status != \"\" [$__auto]))" }]
+      "targets": [{ "refId": "A", "legendFormat": "{{status}}", "expr": "sum by (status) (rate({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json status | status != \"\" [$__auto]))" }]
     },
     {
       "type": "timeseries", "title": "Rate limited (429/min)",
       "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
       "datasource": { "type": "loki", "uid": "${loki_uid}" },
       "fieldConfig": { "defaults": { "min": 0 }, "overrides": [] },
-      "targets": [{ "refId": "A", "legendFormat": "429", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} | pattern `<_> - <_> [<_>] \"<_> <_> <_>\" <status> <_>` | status = \"429\" [1m]))" }]
+      "targets": [{ "refId": "A", "legendFormat": "429", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json status | status = \"429\" [1m]))" }]
     },
     {
       "type": "timeseries", "title": "Log lines by service",

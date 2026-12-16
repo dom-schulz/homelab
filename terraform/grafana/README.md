@@ -27,4 +27,4 @@ Labels the collector (Grafana Alloy on each host) must set:
 | Containers | `prometheus.exporter.cadvisor` (`container_*`) | `instance` = host name, `service` = Swarm service (from `container_label_com_docker_swarm_service_name`) |
 | snowcast | Docker logs to Loki | `stack="snowcast"`, `service` = Swarm service, e.g. `snowcast_proxy` |
 
-The snowcast request panels parse the proxy's access log (nginx's default `combined` format); errors match the backend's `level=ERROR|WARN` and nginx's `[error]`.
+The snowcast request panels and the Visitors dashboard parse the proxy's JSON access log (snowcast `proxy/nginx.conf`; location from Cloudflare's visitor location headers); errors match the backend's `level=ERROR|WARN` and nginx's `[error]`.

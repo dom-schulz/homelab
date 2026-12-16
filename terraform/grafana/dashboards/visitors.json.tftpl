@@ -1,0 +1,119 @@
+{
+  "uid": "homelab-visitors",
+  "title": "snowcast visitors",
+  "tags": ["homelab", "snowcast"],
+  "schemaVersion": 39,
+  "time": { "from": "now-24h", "to": "now" },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "exclude",
+        "label": "Exclude visitors (regex)",
+        "type": "textbox",
+        "query": "",
+        "current": { "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat", "title": "Unique visitors",
+      "description": "IPv4 addresses plus IPv6 /64s: roughly households, not people.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "count(sum by (visitor) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor | visitor !~ `^($exclude)$` [$__range])))" }]
+    },
+    {
+      "type": "stat", "title": "Page loads",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor, uri | uri = `/` | visitor !~ `^($exclude)$` [$__range]))" }]
+    },
+    {
+      "type": "stat", "title": "Countries",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "count(sum by (country) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor, country | country != `` | visitor !~ `^($exclude)$` [$__range])))" }]
+    },
+    {
+      "type": "stat", "title": "Requests",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor | visitor !~ `^($exclude)$` [$__range]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Unique visitors per hour",
+      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 7 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "fieldConfig": { "defaults": { "min": 0, "custom": { "drawStyle": "bars", "fillOpacity": 60 } }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "visitors", "step": "1h", "expr": "count(sum by (visitor) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor | visitor !~ `^($exclude)$` [1h])))" }]
+    },
+    {
+      "type": "geomap", "title": "Where visitors are (by city)",
+      "gridPos": { "x": 0, "y": 11, "w": 14, "h": 14 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "format": "table", "expr": "count by (city, region, country, lat, lon) (sum by (visitor, city, region, country, lat, lon) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor, city, region, country, lat, lon | lat != `` | visitor !~ `^($exclude)$` [$__range])))" }],
+      "transformations": [
+        { "id": "convertFieldType", "options": { "conversions": [ { "targetField": "lat", "destinationType": "number" }, { "targetField": "lon", "destinationType": "number" } ] } }
+      ],
+      "options": {
+        "view": { "id": "zero", "zoom": 1 },
+        "controls": { "showZoom": true, "mouseWheelZoom": true },
+        "basemap": { "type": "default", "name": "Basemap" },
+        "layers": [
+          {
+            "type": "markers", "name": "Visitors",
+            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "config": {
+              "size": { "field": "Value", "min": 5, "max": 20, "fixed": 5 },
+              "color": { "fixed": "orange" },
+              "fillOpacity": 0.5,
+              "showLegend": false
+            },
+            "tooltip": true
+          }
+        ],
+        "tooltip": { "mode": "details" }
+      }
+    },
+    {
+      "type": "table", "title": "Visitors by country",
+      "gridPos": { "x": 14, "y": 11, "w": 10, "h": 14 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "format": "table", "expr": "count by (country) (sum by (visitor, country) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor, country | visitor !~ `^($exclude)$` [$__range])))" }],
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "Value": "Visitors" } } },
+        { "id": "sortBy", "options": { "sort": [ { "field": "Visitors", "desc": true } ] } }
+      ]
+    },
+    {
+      "type": "table", "title": "Top visitors",
+      "description": "visitor is the IPv4 address, or the IPv6 /64.",
+      "gridPos": { "x": 0, "y": 25, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "format": "table", "expr": "sum by (visitor, city, region, country) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor, city, region, country | visitor !~ `^($exclude)$` [$__range]))" }],
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "indexByName": { "visitor": 0, "city": 1, "region": 2, "country": 3, "Value": 4 }, "renameByName": { "Value": "Requests" } } },
+        { "id": "sortBy", "options": { "sort": [ { "field": "Requests", "desc": true } ] } }
+      ]
+    },
+    {
+      "type": "table", "title": "Devices (User-Agent)",
+      "gridPos": { "x": 0, "y": 35, "w": 24, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "format": "table", "expr": "count by (ua) (sum by (visitor, ua) (count_over_time({stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json visitor, ua, uri | uri = `/` | visitor !~ `^($exclude)$` [$__range])))" }],
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "Value": "Visitors" } } },
+        { "id": "sortBy", "options": { "sort": [ { "field": "Visitors", "desc": true } ] } }
+      ]
+    },
+    {
+      "type": "logs", "title": "Page loads",
+      "gridPos": { "x": 0, "y": 43, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "options": { "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "refId": "A", "expr": "{stack=\"snowcast\", service=\"snowcast_proxy\"} |= `\"visitor\":` | json | uri = `/` | visitor !~ `^($exclude)$` | line_format `{{.visitor}}  {{.city}}, {{.region}}, {{.country}}  {{.ua}}`" }]
+    }
+  ]
+}
