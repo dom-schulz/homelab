@@ -104,7 +104,7 @@ variable "cpu_cores" {
 
 variable "memory_mb" {
   type    = number
-  default = 1024 # ~350 MiB in use; images are built in CI, not here
+  default = 3072 # 1 GiB ran out once the NBM ingest and oauth2-proxy arrived (2026-12-23); start-first rollouts briefly run two of each service
 }
 
 variable "disk_gb" {
