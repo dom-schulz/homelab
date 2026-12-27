@@ -11,7 +11,7 @@ x-service: &service
 services:
   grafana:
     <<: *service
-    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
@@ -66,7 +66,7 @@ services:
   # Basic auth in front of the push endpoints only; Loki and Prometheus publish no ports.
   proxy:
     <<: *service
-    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    image: nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
     environment:
       PUSH_USER: ${PUSH_USER:-push}
       PUSH_PASSWORD: ${PUSH_PASSWORD:?set in .env}
