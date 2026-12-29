@@ -26,5 +26,6 @@ Labels the collector (Grafana Alloy on each host) must set:
 | Hosts | `prometheus.exporter.unix` (`node_*`) | `instance` = host name |
 | Containers | `prometheus.exporter.cadvisor` (`container_*`) | `instance` = host name, `service` = Swarm service (from `container_label_com_docker_swarm_service_name`) |
 | snowcast | Docker logs to Loki | `stack="snowcast"`, `service` = Swarm service, e.g. `snowcast_proxy` |
+| snowcast users | Docker logs to Loki | as snowcast, `service="snowcast_api"` |
 
-The snowcast request panels and the Visitors dashboard parse the proxy's JSON access log (snowcast `proxy/nginx.conf`; location from Cloudflare's visitor location headers); errors match the backend's `level=ERROR|WARN` and nginx's `[error]`.
+The snowcast request panels and the Visitors dashboard parse the proxy's JSON access log (snowcast `proxy/nginx.conf`; location from Cloudflare's visitor location headers); errors match the backend's `level=ERROR|WARN` and nginx's `[error]`. The users dashboard counts the API's `msg="user active" user_id=<id> new=<bool>` line (snowcast `internal/users`), one per signed-in page load. It carries only the users.id, not the email: look that up in snowcast's Postgres.

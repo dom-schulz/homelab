@@ -1,0 +1,70 @@
+{
+  "uid": "homelab-snowcast-users",
+  "title": "snowcast users",
+  "description": "Google sign-ins, from the API's `user active` log line (one per page load by a signed-in user). Users are snowcast's users.id; emails stay in Postgres: scripts/db.sh psql -c 'SELECT id, email, name, created_at, last_login_at FROM users ORDER BY id'. Loki keeps 15 days; all-time totals come from the users table.",
+  "tags": ["homelab", "snowcast"],
+  "schemaVersion": 39,
+  "time": { "from": "now-7d", "to": "now" },
+  "refresh": "5m",
+  "templating": {
+    "list": [
+      {
+        "name": "exclude",
+        "label": "Exclude user ids (regex)",
+        "type": "textbox",
+        "query": "",
+        "current": { "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat", "title": "Signed-in users",
+      "description": "Distinct users with at least one page load in the range.",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "count(sum by (user_id) (count_over_time({stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt user_id | user_id !~ `^($exclude)$` [$__range])))" }]
+    },
+    {
+      "type": "stat", "title": "New sign-ups",
+      "description": "Users whose first sign-in falls in the range.",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt user_id, new | new = `true` | user_id !~ `^($exclude)$` [$__range]))" }]
+    },
+    {
+      "type": "stat", "title": "Signed-in page loads",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 4 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt user_id | user_id !~ `^($exclude)$` [$__range]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Signed-in users per day",
+      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 7 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "fieldConfig": { "defaults": { "min": 0, "custom": { "drawStyle": "bars", "fillOpacity": 60 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "users", "step": "1d", "expr": "count(sum by (user_id) (count_over_time({stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt user_id | user_id !~ `^($exclude)$` [1d])))" },
+        { "refId": "B", "legendFormat": "new", "step": "1d", "expr": "sum(count_over_time({stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt user_id, new | new = `true` | user_id !~ `^($exclude)$` [1d]))" }
+      ]
+    },
+    {
+      "type": "table", "title": "Users by activity",
+      "description": "user_id is snowcast's users.id; look up the email in Postgres (see the dashboard description).",
+      "gridPos": { "x": 0, "y": 11, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "targets": [{ "refId": "A", "queryType": "instant", "format": "table", "expr": "sum by (user_id) (count_over_time({stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt user_id | user_id !~ `^($exclude)$` [$__range]))" }],
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "indexByName": { "user_id": 0, "Value": 1 }, "renameByName": { "Value": "Page loads" } } },
+        { "id": "sortBy", "options": { "sort": [ { "field": "Page loads", "desc": true } ] } }
+      ]
+    },
+    {
+      "type": "logs", "title": "Sign-ins",
+      "gridPos": { "x": 0, "y": 21, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "${loki_uid}" },
+      "options": { "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "refId": "A", "expr": "{stack=\"snowcast\", service=\"snowcast_api\"} |= `msg=\"user active\"` | logfmt | user_id !~ `^($exclude)$` | line_format `user {{.user_id}}{{if eq .new \"true\"}}  (new){{end}}`" }]
+    }
+  ]
+}
